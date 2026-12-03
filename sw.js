@@ -1,4 +1,4 @@
-const C='dl-v4',F=['./','index.html','logo.jpg','icon-192.png','manifest.json','jspdf.umd.min.js'];
+const C='dl-v5',F=['./','index.html','logo.jpg','icon-192.png','manifest.json','jspdf.umd.min.js'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(F)).catch(()=>{}))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 // Red primero (siempre la versión nueva); si no hay internet, usa la copia guardada
