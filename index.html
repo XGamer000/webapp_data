@@ -101,8 +101,8 @@ const q=id=>document.getElementById(id);
 let T=null,sel={m:null,v:null},photos=[],user=null;
 
 function login(){const u=q('u').value.trim().toLowerCase(),p=q('p').value;
- if(USERS[u]&&USERS[u].p===p){user=USERS[u].n;sessionStorage.u=user;start()}else q('lerr').textContent='Usuario o contraseña incorrectos'}
-function logout(){sessionStorage.clear();location.reload()}
+ if(USERS[u]&&USERS[u].p===p){user=USERS[u].n;start();try{sessionStorage.u=user}catch(e){}}else q('lerr').textContent='Usuario o contraseña incorrectos'}
+function logout(){try{sessionStorage.clear()}catch(e){}location.reload()}
 function start(){q('login').classList.add('hide');q('app').classList.remove('hide');q('who').textContent='👤 '+user;
  q('fec').value=new Date().toISOString().slice(0,10);
  q('maq').innerHTML='<option value="">Seleccione…</option>'+MAQ.map(m=>`<option>${m}</option>`).join('');
@@ -159,6 +159,6 @@ async function genPDF(){
  const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8).setTextColor(120).text(`Página ${i} de ${n}`,W/2,272,{align:'center'})}
  doc.save(`Reporte_${q('cli').value.replace(/\W+/g,'_')}_${q('fec').value}.pdf`)}
 
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
-if(sessionStorage.u){user=sessionStorage.u;start()}
+try{if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+try{if(sessionStorage.u){user=sessionStorage.u;start()}}catch(e){}
 </script></body></html>
