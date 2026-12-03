@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#435750">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Data Laser · Reportes</title>
+<style>
+:root{--d:#435750;--s:#7f9a7e;--bg:#f7f7f7;--c:#fff;--t:#222;--l:#dfe5df}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--t);padding-bottom:env(safe-area-inset-bottom)}
+header{background:var(--d);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5}
+header img{height:34px;background:#f7f7f7;border-radius:6px;padding:3px}
+header button{background:none;border:1px solid #fff8;color:#fff;border-radius:8px;padding:6px 10px}
+main{max-width:640px;margin:auto;padding:14px}
+.card{background:var(--c);border:1px solid var(--l);border-radius:14px;padding:14px;margin-bottom:14px}
+h2{margin:0 0 10px;font-size:1rem;color:var(--d)}
+label{display:block;font-size:.85rem;margin:10px 0 4px;color:#555}
+input,select,textarea{width:100%;padding:12px;border:1px solid #c5cfc5;border-radius:10px;font-size:1rem;background:#fff}
+textarea{min-height:90px}
+.btn{width:100%;padding:14px;border:0;border-radius:12px;background:var(--d);color:#fff;font-size:1.05rem;font-weight:600;margin-top:8px}
+.btn.s{background:var(--s)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button{padding:14px;border-radius:12px;border:2px solid var(--l);background:#fff;font-weight:600}
+.seg button.on{border-color:var(--d);background:var(--d);color:#fff}
+.sem{display:grid;gap:8px}
+.sem button{display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;border:2px solid var(--l);background:#fff;font-size:.95rem;text-align:left}
+.sem i{width:18px;height:18px;border-radius:50%;flex:none}
+.sem button.on{border-color:var(--d);background:#eef3ee}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.thumbs div{position:relative}.thumbs img{width:78px;height:78px;object-fit:cover;border-radius:8px}
+.thumbs b{position:absolute;top:-6px;right:-6px;background:#c0392b;color:#fff;border-radius:50%;width:22px;height:22px;text-align:center;line-height:22px}
+canvas{width:100%;height:170px;border:2px dashed #aab7aa;border-radius:10px;background:#fff;touch-action:none}
+.hide{display:none}.err{color:#c0392b;font-size:.9rem}
+#login{min-height:100vh;display:flex;flex-direction:column;justify-content:center;max-width:380px;margin:auto;padding:20px}
+#login img{width:100%;margin-bottom:18px}
+</style></head><body>
+
+<div id="login">
+ <img src="logo.jpg" alt="Data Laser">
+ <div class="card"><h2>Iniciar sesión</h2>
+ <label>Usuario</label><input id="u" autocapitalize="none" autocomplete="username">
+ <label>Contraseña</label><input id="p" type="password" autocomplete="current-password">
+ <p class="err" id="lerr"></p>
+ <button class="btn" onclick="login()">Entrar</button>
+ <p style="font-size:.75rem;color:#888">Demo: usuario <b>tecnico1</b> · contraseña <b>demo123</b></p></div>
+</div>
+
+<div id="app" class="hide">
+<header><img src="logo.jpg" alt=""><span id="who"></span><button onclick="logout()">Salir</button></header>
+<main>
+ <div class="card"><h2>Datos generales</h2>
+  <label>Cliente / Empresa</label><input id="cli">
+  <label>Fecha</label><input id="fec" type="date">
+  <label>Máquina</label><select id="maq"></select>
+  <input id="maqo" class="hide" placeholder="Especifique la máquina" style="margin-top:8px">
+  <label>Tipo de servicio</label>
+  <div class="seg"><button id="tm" onclick="tipo('m')">🔧 Mantenimiento</button><button id="tv" onclick="tipo('v')">📦 Entrega por venta</button></div>
+ </div>
+
+ <div id="fm" class="hide">
+  <div class="card"><h2>Reporte del cliente</h2><textarea id="m_rep"></textarea></div>
+  <div class="card"><h2>Diagnóstico y trabajo realizado</h2><textarea id="m_diag"></textarea></div>
+  <div class="card"><h2>Estado en que queda la máquina</h2><div class="sem" id="m_sem"></div></div>
+  <div class="card"><h2>Refacciones utilizadas</h2>
+   <select id="m_refsi" onchange="q('m_ref').classList.toggle('hide',this.value!='Sí')"><option>No</option><option>Sí</option></select>
+   <textarea id="m_ref" class="hide" placeholder="Pieza, cantidad, número de parte…" style="margin-top:8px"></textarea></div>
+ </div>
+
+ <div id="fv" class="hide">
+  <div class="card"><h2>Qué se entrega</h2><textarea id="v_ent" placeholder="Equipo, accesorios, serie…"></textarea></div>
+  <div class="card"><h2>Capacitación</h2>
+   <select id="v_capsi" onchange="q('v_cap').classList.toggle('hide',this.value!='Sí')"><option>No</option><option>Sí</option></select>
+   <textarea id="v_cap" class="hide" placeholder="Explique la capacitación impartida" style="margin-top:8px"></textarea></div>
+  <div class="card"><h2>Estado en que se entrega</h2><div class="sem" id="v_sem"></div>
+   <textarea id="v_why" class="hide" placeholder="¿Por qué no se habilitó?" style="margin-top:8px"></textarea></div>
+ </div>
+
+ <div id="common" class="hide">
+  <div class="card"><h2>Fotos de evidencia</h2>
+   <input id="ph" type="file" accept="image/*" multiple onchange="addPh(this)">
+   <div class="thumbs" id="th"></div></div>
+  <div class="card"><h2>Firma del cliente</h2>
+   <input id="fnom" placeholder="Nombre de quien firma" style="margin-bottom:8px">
+   <canvas id="sig"></canvas>
+   <button class="btn s" onclick="clearSig()">Borrar firma</button></div>
+  <button class="btn" onclick="genPDF()">📄 Generar reporte PDF</button>
+  <button class="btn s" onclick="if(confirm('¿Limpiar formulario?'))location.reload()">Nuevo reporte</button>
+  <p style="height:30px"></p>
+ </div>
+</main></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+// ====== USUARIOS DEMO (en Hostinger se reemplaza por login contra el servidor) ======
+const USERS={tecnico1:{p:'demo123',n:'Técnico 1'},tecnico2:{p:'demo123',n:'Técnico 2'}};
+const MAQ=['Soldadora RL','Soldadora RA','Cortadora láser 4x8','Cortadora láser 5x10 blanca','Cortadora láser 5x10 gris','Router CNC','Plasma','Dobladora NC','Robot soldador','Otros'];
+const SM=[['Trabajando correctamente','#2e9e4f'],['Trabajando con posible falla','#e0b000'],['Inhabilitada','#d03a2f'],['Se requiere envío a taller','#7a3fb0']];
+const SV=[['Trabajando correctamente','#2e9e4f'],['Trabajando con instalación parcial por necesidad del cliente','#e0b000'],['Inhabilitada','#d03a2f']];
+const q=id=>document.getElementById(id);
+let T=null,sel={m:null,v:null},photos=[],user=null;
+
+function login(){const u=q('u').value.trim().toLowerCase(),p=q('p').value;
+ if(USERS[u]&&USERS[u].p===p){user=USERS[u].n;sessionStorage.u=user;start()}else q('lerr').textContent='Usuario o contraseña incorrectos'}
+function logout(){sessionStorage.clear();location.reload()}
+function start(){q('login').classList.add('hide');q('app').classList.remove('hide');q('who').textContent='👤 '+user;
+ q('fec').value=new Date().toISOString().slice(0,10);
+ q('maq').innerHTML='<option value="">Seleccione…</option>'+MAQ.map(m=>`<option>${m}</option>`).join('');
+ q('maq').onchange=e=>q('maqo').classList.toggle('hide',e.target.value!=='Otros');
+ sem('m_sem',SM,'m');sem('v_sem',SV,'v');initSig()}
+function sem(id,arr,k){q(id).innerHTML=arr.map((a,i)=>`<button onclick="pick('${id}','${k}',${i})"><i style="background:${a[1]}"></i>${a[0]}</button>`).join('')}
+function pick(id,k,i){sel[k]=i;[...q(id).children].forEach((b,j)=>b.classList.toggle('on',i===j));
+ if(k==='v')q('v_why').classList.toggle('hide',i!==2)}
+function tipo(t){T=t;q('tm').classList.toggle('on',t==='m');q('tv').classList.toggle('on',t==='v');
+ q('fm').classList.toggle('hide',t!=='m');q('fv').classList.toggle('hide',t!=='v');q('common').classList.remove('hide');setTimeout(initSig,50)}
+
+// Fotos (se reducen para que el PDF no pese demasiado)
+function addPh(inp){[...inp.files].forEach(f=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{
+ const s=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;
+ c.getContext('2d').drawImage(im,0,0,c.width,c.height);photos.push({d:c.toDataURL('image/jpeg',.75),w:c.width,h:c.height});drawTh()};im.src=r.result};r.readAsDataURL(f)});inp.value=''}
+function drawTh(){q('th').innerHTML=photos.map((p,i)=>`<div><img src="${p.d}"><b onclick="photos.splice(${i},1);drawTh()">×</b></div>`).join('')}
+
+// Firma
+let sg,ctx,draw=false,signed=false;
+function initSig(){sg=q('sig');if(!sg.offsetWidth)return;sg.width=sg.offsetWidth*2;sg.height=sg.offsetHeight*2;ctx=sg.getContext('2d');ctx.lineWidth=4;ctx.lineCap='round';ctx.strokeStyle='#222';signed=false;
+ const pos=e=>{const r=sg.getBoundingClientRect();return[(e.clientX-r.left)*2,(e.clientY-r.top)*2]};
+ sg.onpointerdown=e=>{draw=true;sg.setPointerCapture(e.pointerId);ctx.beginPath();ctx.moveTo(...pos(e))};
+ sg.onpointermove=e=>{if(draw){ctx.lineTo(...pos(e));ctx.stroke();signed=true}};
+ sg.onpointerup=()=>draw=false}
+function clearSig(){ctx.clearRect(0,0,sg.width,sg.height);signed=false}
+
+// PDF
+function loadLogo(){return new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src='logo.jpg'})}
+async function genPDF(){
+ if(!q('cli').value||!q('maq').value||!T)return alert('Complete cliente, máquina y tipo de servicio');
+ const idx=sel[T];if(idx===null)return alert('Seleccione el estado de la máquina');
+ const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'letter'}),W=215.9,M=15;let y;
+ const logo=await loadLogo(),lh=16,lw=lh*logo.width/logo.height;
+ const head=()=>{doc.addImage(logo,'JPEG',M,8,lw,lh);doc.setFontSize(9).setTextColor(90);doc.text('REPORTE DE SERVICIO',W-M,14,{align:'right'});
+  doc.text(`Técnico: ${user}`,W-M,19,{align:'right'});doc.setDrawColor(127,154,126).setLineWidth(.8).line(M,27,W-M,27);y=35};
+ const need=h=>{if(y+h>262){doc.addPage();head()}};
+ const sect=t=>{need(14);doc.setFillColor(67,87,80).rect(M,y,W-2*M,7,'F');doc.setTextColor(255).setFontSize(10).setFont(undefined,'bold').text(t,M+2,y+5);y+=11;doc.setTextColor(30).setFont(undefined,'normal')};
+ const para=t=>{doc.setFontSize(10);(doc.splitTextToSize(t||'—',W-2*M)).forEach(l=>{need(6);doc.text(l,M,y);y+=5});y+=4};
+ head();
+ const maq=q('maq').value==='Otros'&&q('maqo').value?'Otros: '+q('maqo').value:q('maq').value;
+ sect('DATOS GENERALES');
+ para(`Cliente: ${q('cli').value}\nFecha: ${q('fec').value}\nMáquina: ${maq}\nServicio: ${T==='m'?'Mantenimiento':'Entrega por venta'}`);
+ const arr=T==='m'?SM:SV,st=arr[idx];
+ if(T==='m'){sect('REPORTE DEL CLIENTE');para(q('m_rep').value);sect('DIAGNÓSTICO Y TRABAJO REALIZADO');para(q('m_diag').value);
+  sect('REFACCIONES');para(q('m_refsi').value==='Sí'?q('m_ref').value:'No se utilizaron refacciones')}
+ else{sect('EQUIPO ENTREGADO');para(q('v_ent').value);sect('CAPACITACIÓN');para(q('v_capsi').value==='Sí'?q('v_cap').value:'No se impartió capacitación')}
+ sect('ESTADO DE LA MÁQUINA');need(10);
+ const rgb=st[1].match(/\w\w/g).map(h=>parseInt(h,16));doc.setFillColor(...rgb).circle(M+3,y-1,3,'F');doc.setFontSize(11).text(st[0],M+9,y);y+=8;
+ if(T==='v'&&idx===2)para('Motivo: '+q('v_why').value);
+ if(photos.length){sect('EVIDENCIA FOTOGRÁFICA');photos.forEach(p=>{const mw=W-2*M,s=Math.min(mw/p.w,90/p.h),w=p.w*s,h=p.h*s;need(h+4);doc.addImage(p.d,'JPEG',M,y,w,h);y+=h+4})}
+ sect('FIRMA DE CONFORMIDAD DEL CLIENTE');need(45);
+ if(signed)doc.addImage(sg.toDataURL('image/png'),'PNG',M,y,70,35);
+ y+=36;doc.line(M,y,M+70,y);doc.setFontSize(9).text(q('fnom').value||'Nombre y firma del cliente',M,y+5);
+ const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8).setTextColor(120).text(`Página ${i} de ${n}`,W/2,272,{align:'center'})}
+ doc.save(`Reporte_${q('cli').value.replace(/\W+/g,'_')}_${q('fec').value}.pdf`)}
+
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+if(sessionStorage.u){user=sessionStorage.u;start()}
+</script></body></html>

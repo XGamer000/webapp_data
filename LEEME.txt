@@ -1,0 +1,3 @@
+GITHUB PAGES: sube esta carpeta a un repo > Settings > Pages > rama main / root.
+Abre la URL en el celular > "Agregar a pantalla de inicio" (Android: Instalar app).
+Demo: tecnico1 / demo123
