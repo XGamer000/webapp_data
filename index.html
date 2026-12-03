@@ -93,7 +93,7 @@ canvas{width:100%;height:170px;border:2px dashed #aab7aa;border-radius:10px;back
 <script src="jspdf.umd.min.js"></script>
 <script>
 // ====== USUARIOS DEMO (en Hostinger se reemplaza por login contra el servidor) ======
-const USERS={tecnico1:{p:'demo123',n:'Técnico 1'},tecnico2:{p:'demo123',n:'Técnico 2'}};
+const USERS={DanielB:{p:'Pass1',n:'Daniel Baez'},XavierP:{p:'NewPass',n:'Xavier Perez'},AlexisH:{p:'mariguano',n:'Alexis Hernandez'},AlexV:{p:'punin1',n:'Alex Valera'},JavierZ:{p:'Pass2',n:'Javier Zuviri'}};
 const MAQ=['Soldadora RL','Soldadora RA','Cortadora láser 4x8','Cortadora láser 5x10 blanca','Cortadora láser 5x10 gris','Router CNC','Plasma','Dobladora NC','Robot soldador','Otros'];
 const SM=[['Trabajando correctamente','#2e9e4f'],['Trabajando con posible falla','#e0b000'],['Inhabilitada','#d03a2f'],['Se requiere envío a taller','#7a3fb0']];
 const SV=[['Trabajando correctamente','#2e9e4f'],['Trabajando con instalación parcial por necesidad del cliente','#e0b000'],['Inhabilitada','#d03a2f']];
@@ -160,7 +160,7 @@ async function genPDF2(){
  if(signed)doc.addImage(sg.toDataURL('image/png'),'PNG',M,y,70,35);
  y+=36;doc.line(M,y,M+70,y);doc.setFontSize(9).text(q('fnom').value||'Nombre y firma del cliente',M,y+5);
  const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8).setTextColor(120).text(`Página ${i} de ${n}`,W/2,272,{align:'center'})}
- const name=`Reporte_${q('cli').value.replace(/\W+/g,'_')}_${q('fec').value}.pdf`,blob=doc.output('blob'),file=new File([blob],name,{type:'application/pdf'});
+ const cl=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_+|_+$/g,''),name=`${cl(q('cli').value)}_${q('fec').value}_${cl(q('maq').value==='Otros'&&q('maqo').value?q('maqo').value:q('maq').value)}.pdf`,blob=doc.output('blob'),file=new File([blob],name,{type:'application/pdf'});
  if(/iPhone|iPad/.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){}}
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
 
