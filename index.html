@@ -44,10 +44,14 @@ select{appearance:none;font-weight:700;background:#fafafa url("data:image/svg+xm
 .add{width:100%;padding:26px;border:2px dashed #aab9aa;border-radius:22px;background:#fafafa;font:800 1rem inherit;color:var(--d)}
 .th{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}.th div{position:relative;aspect-ratio:1}.th img{width:100%;height:100%;object-fit:cover;border-radius:16px}
 .th b{position:absolute;top:-7px;right:-7px;background:#d03a2f;color:#fff;width:26px;height:26px;border-radius:50%;text-align:center;line-height:26px}
-#sigw{position:relative;border:2px dashed #aab9aa;border-radius:22px;background:#fafafa;height:230px;margin-top:6px}
-#sig{width:100%;height:100%;touch-action:none;border-radius:22px}
-#ph{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#99a199;pointer-events:none}
-#sigw:after{content:"";position:absolute;left:8%;right:8%;bottom:34px;border-top:1.5px solid #cfd6cf}
+
+.sw{position:relative;border:2px dashed #aab9aa;border-radius:22px;background:#fafafa;height:230px;margin-top:6px}
+
+.sw canvas{width:100%;height:100%;touch-action:none;border-radius:22px}
+
+.pp{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#99a199;pointer-events:none}
+
+.sw:after{content:"";position:absolute;left:8%;right:8%;bottom:34px;border-top:1.5px solid #cfd6cf}
 .go{width:100%;padding:24px;border:0;border-radius:30px;background:var(--d);color:#fff;font:800 1.3rem inherit;box-shadow:0 10px 26px #3f4f4950}.go:active,.big button:active,.sem button:active{transform:scale(.98)}
 .note{text-align:center;color:#78807a;font-size:.9rem;padding:14px 10px}
 #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,120px);background:#222;color:#fff;padding:14px 20px;border-radius:16px;max-width:90%;transition:.35s;z-index:50;text-align:center}#toast.on{transform:translate(-50%,0)}
@@ -103,9 +107,12 @@ select{appearance:none;font-weight:700;background:#fafafa url("data:image/svg+xm
   <label style="margin-top:14px">Fotos</label><input id="pf" type="file" accept="image/*" multiple class="hide" onchange="addPh(this)">
   <button class="add" onclick="$('pf').click()">📷 Tomar o agregar fotos</button><div class="th" id="th"></div></div>
 
- <div id="f4" class="card sec hide"><div class="hd"><div class="ic">✍️</div><div><h2>4. Firma de Conformidad</h2><p>Firme con el dedo dentro del recuadro</p></div><button class="pill" onclick="clearSig()">Limpiar</button></div>
+ <div id="f4" class="card sec hide"><div class="hd"><div class="ic">✍️</div><div><h2>4. Firmas de Conformidad</h2><p>Firmen con el dedo dentro de los recuadros</p></div></div>
+  <label>Firma del técnico responsable <i>*</i></label><div class="sw" id="sigtw"><canvas id="sigt"></canvas><div class="pp" id="pht"><div style="font-size:2rem">🖊</div>Firma del técnico</div></div>
+  <button class="pill" style="margin:10px 0 0" onclick="PT.clear()">Limpiar firma</button>
   <label>Nombre y puesto de quien recibe / firma <i>*</i></label><input id="fnom" placeholder="Ej. Ing. Carlos Mendoza – Jefe de Mantenimiento">
-  <label>Firma <i>*</i></label><div id="sigw"><canvas id="sig"></canvas><div id="ph"><div style="font-size:2rem">🖊</div>Dibuje su firma aquí</div></div></div>
+  <label>Firma del cliente <i>*</i></label><div class="sw" id="sigw"><canvas id="sig"></canvas><div class="pp" id="ph"><div style="font-size:2rem">🖊</div>Dibuje su firma aquí</div></div>
+  <button class="pill" style="margin:10px 0 0" onclick="PC.clear()">Limpiar firma</button></div>
 
  <div id="f5" class="hide"><button class="go" onclick="genPDF()">📄 Generar Reporte PDF</button>
   <p class="note">El documento PDF incluirá el logotipo corporativo DATA Laser, datos técnicos, evidencia fotográfica y firma digitalizada.</p></div>
@@ -156,18 +163,20 @@ function addPh(inp){[...inp.files].forEach(f=>{const r=new FileReader();r.onload
  c.getContext('2d').drawImage(im,0,0,c.width,c.height);photos.push({d:c.toDataURL('image/jpeg',.78),w:c.width,h:c.height});drawTh()};im.src=r.result};r.readAsDataURL(f)});inp.value=''}
 function drawTh(){$('th').innerHTML=photos.map((p,i)=>`<div><img src="${p.d}"><b onclick="photos.splice(${i},1);drawTh()">×</b></div>`).join('')}
 
-let sg,cx,dr=false;
-function initSig(){sg=$('sig');if(sgInit||!sg.offsetWidth)return;sgInit=true;const k=2;sg.width=sg.offsetWidth*k;sg.height=sg.offsetHeight*k;cx=sg.getContext('2d');cx.lineWidth=5;cx.lineCap=cx.lineJoin='round';cx.strokeStyle='#1d2a26';
- const pos=e=>{const r=sg.getBoundingClientRect();return[(e.clientX-r.left)*k,(e.clientY-r.top)*k]};
- sg.onpointerdown=e=>{dr=true;sg.setPointerCapture(e.pointerId);cx.beginPath();cx.moveTo(...pos(e))};
- sg.onpointermove=e=>{if(dr){cx.lineTo(...pos(e));cx.stroke();if(!signed){signed=true;$('ph').classList.add('hide');upd()}}};
- sg.onpointerup=()=>dr=false}
-function clearSig(){if(!cx)return;cx.clearRect(0,0,sg.width,sg.height);signed=false;$('ph').classList.remove('hide');upd()}
+const mkPad=(cid,pid)=>{const o={signed:false,ready:false,dr:false};
+ o.init=()=>{const c=$(cid);if(o.ready||!c.offsetWidth)return;o.ready=true;const k=2;c.width=c.offsetWidth*k;c.height=c.offsetHeight*k;const x=c.getContext('2d');x.lineWidth=5;x.lineCap=x.lineJoin='round';x.strokeStyle='#1d2a26';o.c=c;o.x=x;
+  const pos=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*k,(e.clientY-r.top)*k]};
+  c.onpointerdown=e=>{o.dr=true;c.setPointerCapture(e.pointerId);x.beginPath();x.moveTo(...pos(e))};
+  c.onpointermove=e=>{if(o.dr){x.lineTo(...pos(e));x.stroke();if(!o.signed){o.signed=true;$(pid).classList.add('hide');upd()}}};
+  c.onpointerup=()=>o.dr=false};
+ o.clear=()=>{if(!o.x)return;o.x.clearRect(0,0,o.c.width,o.c.height);o.signed=false;$(pid).classList.remove('hide');upd()};return o};
+const PC=mkPad('sig','ph'),PT=mkPad('sigt','pht');
+function initSig(){PC.init();PT.init()}
 
 function req(){const v=id=>!!$(id).value.trim(),a=[['cli',v('cli')],['fec',v('fec')],['maq',v('maq')&&($('maq').value!=='Otros'||v('maqo'))],['tsv',!!T]];
  if(T==='m')a.push(['m_rep',v('m_rep')],['m_diag',v('m_diag')],['m_sem',S.m!==null]);
  if(T==='v')a.push(['v_ent',v('v_ent')],['v_sem',S.v!==null],['v_why',S.v!==2||v('v_why')]);
- a.push(['fnom',v('fnom')],['sigw',signed]);return a}
+ a.push(['sigtw',PT.signed],['fnom',v('fnom')],['sigw',PC.signed]);return a}
 function upd(){if(!user)return;const r=req();$('bar').style.width=(100*r.filter(x=>x[1]).length/r.length)+'%';
  try{const f={};IDS.forEach(i=>f[i]=$(i).value);localStorage.dl=JSON.stringify({f,T,S,folio})}catch(e){}}
 function restore(){try{const d=JSON.parse(localStorage.dl||'null');if(!d)return;IDS.forEach(i=>{if(d.f[i])$(i).value=d.f[i]});
@@ -190,7 +199,7 @@ async function mk(){
  const head=()=>{d.setFillColor(...DK).rect(0,0,W,4,'F');d.addImage(LOGO,'JPEG',M,9,lw,lh);
   d.setTextColor(...DK).setFont('helvetica','bold').setFontSize(14).text('REPORTE DE SERVICIO TÉCNICO',W-M,15,{align:'right'});
   d.setFont('helvetica','normal').setFontSize(9).setTextColor(...GR).text(`Folio: ${folio}   |   Fecha: ${fd}`,W-M,20,{align:'right'});
-  d.setFontSize(7.5).text('Contacto: 5515224805  |  AXISSISTEMADECORTE@GMAIL.COM  |  datalaser.mx',W-M,25,{align:'right'});
+  d.setFontSize(7.5).text('Contacto: 5515224805  |  ventas@datalaser.com.mx  |  www.datalaser.com.mx',W-M,25,{align:'right'});
   d.text('C. José María de Joaristi 235C, 2da Amp. San Juan, Iztapalapa, C.P. 09830 CDMX',W-M,29,{align:'right'});
   d.setDrawColor(...SG).setLineWidth(.7).line(M,33,W-M,33);y=40};
  const need=h=>{if(y+h>264){d.addPage();head()}};
@@ -223,11 +232,11 @@ async function mk(){
  [['Técnico responsable',user,null],['Recibe / Cliente',$('fnom').value,1]].forEach((b,i)=>{const x=M+i*(bw+6);
   d.setFillColor(250,251,250).setDrawColor(...BD).setLineWidth(.2).roundedRect(x,y,bw,46,1.5,1.5,'FD');
   d.setFont('helvetica','bold').setFontSize(7).setTextColor(...SG).text(b[0].toUpperCase(),x+4,y+5);
-  if(b[2]){const s=Math.min((bw-10)/sg.width,28/sg.height);d.addImage(sg.toDataURL('image/png'),'PNG',x+(bw-sg.width*s)/2,y+8,sg.width*s,sg.height*s)}
+  {const g=i?PC.c:PT.c,s=Math.min((bw-10)/g.width,28/g.height);d.addImage(g.toDataURL('image/png'),'PNG',x+(bw-g.width*s)/2,y+8,g.width*s,g.height*s)}
   d.setDrawColor(90).setLineWidth(.3).line(x+6,y+38,x+bw-6,y+38);d.setFont('helvetica','normal').setFontSize(8).setTextColor(40).text(d.splitTextToSize(b[1],bw-8)[0],x+bw/2,y+42.5,{align:'center'})});
  y+=50;
  const tp=d.getNumberOfPages();for(let i=1;i<=tp;i++){d.setPage(i);d.setDrawColor(...SG).setLineWidth(.5).line(M,270,W-M,270);
-  d.setFont('helvetica','normal').setFontSize(7).setTextColor(...GR).text(`Data Laser  |  datalaser.mx  |  Folio ${folio}  |  Documento generado digitalmente`,M,274.5);
+  d.setFont('helvetica','normal').setFontSize(7).setTextColor(...GR).text(`Data Laser  |  www.datalaser.com.mx  |  Folio ${folio}  |  Documento generado digitalmente`,M,274.5);
   d.text(`Página ${i} de ${tp}`,W-M,274.5,{align:'right'})}
  const cl=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_+|_+$/g,''),
   name=`${cl($('cli').value)}_${$('fec').value}_${cl($('maq').value==='Otros'&&$('maqo').value?$('maqo').value:$('maq').value)}.pdf`,blob=d.output('blob'),file=new File([blob],name,{type:'application/pdf'});
